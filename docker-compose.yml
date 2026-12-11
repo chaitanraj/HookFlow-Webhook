@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: hookflow-postgres
+    environment:
+      POSTGRES_USER: hookflow
+      POSTGRES_PASSWORD: hookflow
+      POSTGRES_DB: hookflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./server/db:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7
+    container_name: hookflow-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
