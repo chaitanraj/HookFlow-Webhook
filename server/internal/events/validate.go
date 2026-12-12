@@ -7,12 +7,14 @@ import (
 )
 
 const MaxPayloadBytes = 256 * 1024
+
 var (
 	ErrMissingEventType  = errors.New("event_type is required")
 	ErrMissingEndpointID = errors.New("endpoint_id is required")
 	ErrMissingPayload    = errors.New("payload is required")
 	ErrInvalidPayload    = errors.New("payload must be valid JSON")
 	ErrPayloadTooLarge   = errors.New("payload exceeds 256 KB")
+	ErrEndpointNotFound  = errors.New("endpoint_id does not exist")
 )
 
 func Validate(req CreateEventRequest) error {
@@ -33,4 +35,3 @@ func Validate(req CreateEventRequest) error {
 	}
 	return nil
 }
-
