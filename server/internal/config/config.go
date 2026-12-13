@@ -9,6 +9,7 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 }
+
 func Load() (Config, error) {
 	cfg := Config{
 		Port:        getEnv("PORT", "8080"),
