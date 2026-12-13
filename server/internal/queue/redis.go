@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	StreamJobs    = "webhook_jobs"
-	GroupWorkers  = "delivery_workers"
+	StreamJobs   = "webhook_jobs"
+	GroupWorkers = "delivery_workers"
 )
 
 type Queue struct {

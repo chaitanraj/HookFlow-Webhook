@@ -36,4 +36,3 @@ func (q *Queue) EnsureGroup(ctx context.Context) error {
 	}
 	return nil
 }
-
