@@ -28,3 +28,12 @@ func New(ctx context.Context, databaseURL string) (*Store, error) {
 func (s *Store) Close() {
 	s.pool.Close()
 }
+
+func (q *Queue) EnsureGroup(ctx context.Context) error {
+	err := q.client.XGroupCreateMkStream(ctx, StreamJobs, GroupWorkers, "0").Err()
+	if err != nil && !strings.Contains(err.Error(), "BUSYGROUP") {
+		return fmt.Errorf("create consumer group: %w", err)
+	}
+	return nil
+}
+
