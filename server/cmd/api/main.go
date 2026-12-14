@@ -12,6 +12,7 @@ import (
 
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/config"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/events"
+	"github.com/chaitanraj/HookFlow-Webhook/server/internal/queue"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/store"
 	"github.com/joho/godotenv"
 )
@@ -42,6 +43,16 @@ func run() error {
 		return err
 	}
 	defer db.Close()
+	q, err := queue.New(ctx, cfg.RedisURL)
+	if err != nil {
+		return err
+	}
+	defer q.Close()
+
+	if err := q.EnsureGroup(ctx); err != nil {
+		return err
+	}
+	log.Println("connected to Postgres and Redis")
 
 	h := events.NewHandler(db)
 
