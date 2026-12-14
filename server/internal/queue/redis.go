@@ -2,7 +2,6 @@ package queue
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -56,6 +55,3 @@ func (q *Queue) EnsureGroup(ctx context.Context) error {
 	}
 	return nil
 }
-
-// keeps errors import used
-var _ = errors.New

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/config"
+	"github.com/chaitanraj/HookFlow-Webhook/server/internal/dispatcher"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/events"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/queue"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/store"
@@ -55,6 +56,9 @@ func run() error {
 	log.Println("connected to Postgres and Redis")
 
 	h := events.NewHandler(db)
+	// start outbox dispatcher
+	disp := dispatcher.New(db, q)
+	go disp.Run(ctx)
 
 	mux := http.NewServeMux()
 
