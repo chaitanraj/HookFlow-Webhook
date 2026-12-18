@@ -29,3 +29,23 @@ type Event struct {
 	Status     Status          `json:"status"`
 	CreatedAt  time.Time       `json:"created_at"`
 }
+
+// everything needed to deliver
+type DeliveryTarget struct {
+	EventID   string
+	EventType string
+	Payload   json.RawMessage
+	Status    Status
+	URL       string
+	Secret    string
+}
+
+// result of one delivery try
+type Attempt struct {
+	EventID    string
+	Number     int
+	StatusCode int
+	Succeeded  bool
+	DurationMS int
+	Error      string
+}

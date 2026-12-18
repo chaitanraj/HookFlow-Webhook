@@ -15,6 +15,7 @@ var (
 	ErrInvalidPayload    = errors.New("payload must be valid JSON")
 	ErrPayloadTooLarge   = errors.New("payload exceeds 256 KB")
 	ErrEndpointNotFound  = errors.New("endpoint_id does not exist")
+	ErrEventNotFound     = errors.New("event not found")
 )
 
 func Validate(req CreateEventRequest) error {

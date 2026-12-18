@@ -53,7 +53,7 @@ func (d *Dispatcher) Run(ctx context.Context) {
 				break
 			}
 			if n > 0 {
-				log.Printf("dispatcher: published %d jobs", n)
+				log.Printf("dispatcher: Added %d jobs", n)
 			}
 			if n < d.batch {
 				break
