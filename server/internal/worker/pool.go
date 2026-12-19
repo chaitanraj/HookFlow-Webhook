@@ -25,6 +25,7 @@ type Store interface {
 type JobQueue interface {
 	Read(ctx context.Context, consumer string) (*queue.Message, error)
 	Ack(ctx context.Context, id string) error
+	ScheduleRetry(ctx context.Context, job queue.Job, delay time.Duration) error
 }
 
 // group of worker goroutines
@@ -136,8 +137,14 @@ func (p *Pool) handle(ctx context.Context, name string, msg *queue.Message) {
 	}
 
 	if status == events.StatusRetrying {
-		// retry scheduling: Part 2
-		log.Printf("%s: %s attempt %d failed, retry later", name, job.EventID, job.Attempt)
+		// park for backoff retry
+		next := queue.Job{EventID: job.EventID, Attempt: job.Attempt + 1}
+		delay := backoff(job.Attempt)
+		if err := p.queue.ScheduleRetry(ctx, next, delay); err != nil {
+			log.Printf("%s: schedule retry %s: %v", name, job.EventID, err)
+			return
+		}
+		log.Printf("%s: %s retry #%d in %s", name, job.EventID, next.Attempt, delay.Round(time.Millisecond))
 	}
 
 	// done: remove from pending

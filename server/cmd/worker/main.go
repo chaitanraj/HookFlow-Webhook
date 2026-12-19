@@ -36,7 +36,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-		db, err := store.New(ctx, cfg.DatabaseURL)
+	db, err := store.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -51,8 +51,11 @@ func run() error {
 	if err := q.EnsureGroup(ctx); err != nil {
 		return err
 	}
-		deliverer := worker.NewDeliverer(10 * time.Second)
+	deliverer := worker.NewDeliverer(10 * time.Second)
 	pool := worker.NewPool(db, q, deliverer, workerCount)
+	// start retry scheduler
+	sched := worker.NewScheduler(q)
+	go sched.Run(ctx)
 
 	log.Printf("starting %d workers", workerCount)
 	pool.Run(ctx)
