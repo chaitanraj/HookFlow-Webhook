@@ -56,6 +56,9 @@ func run() error {
 	// start retry scheduler
 	sched := worker.NewScheduler(q)
 	go sched.Run(ctx)
+	// start crash recovery
+	rc := worker.NewReclaimer(pool)
+	go rc.Run(ctx)
 
 	log.Printf("starting %d workers", workerCount)
 	pool.Run(ctx)

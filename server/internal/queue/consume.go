@@ -58,3 +58,30 @@ func parseJob(values map[string]any) (Job, error) {
 func (q *Queue) Ack(ctx context.Context, id string) error {
 	return q.client.XAck(ctx, StreamJobs, GroupWorkers, id).Err()
 }
+
+// rescue stuck pending jobs
+func (q *Queue) Reclaim(ctx context.Context, consumer string, minIdle time.Duration, count int64) ([]Message, error) {
+	msgs, _, err := q.client.XAutoClaim(ctx, &redis.XAutoClaimArgs{
+		Stream:   StreamJobs,
+		Group:    GroupWorkers,
+		Consumer: consumer,
+		MinIdle:  minIdle,
+		Start:    "0-0",
+		Count:    count,
+	}).Result()
+	if err != nil {
+		return nil, fmt.Errorf("xautoclaim: %w", err)
+	}
+
+	out := make([]Message, 0, len(msgs))
+	for _, m := range msgs {
+		job, err := parseJob(m.Values)
+		if err != nil {
+			// unreadable: drop it
+			_ = q.Ack(ctx, m.ID)
+			continue
+		}
+		out = append(out, Message{ID: m.ID, Job: job})
+	}
+	return out, nil
+}

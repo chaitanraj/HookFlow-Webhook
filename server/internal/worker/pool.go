@@ -26,6 +26,7 @@ type JobQueue interface {
 	Read(ctx context.Context, consumer string) (*queue.Message, error)
 	Ack(ctx context.Context, id string) error
 	ScheduleRetry(ctx context.Context, job queue.Job, delay time.Duration) error
+	Reclaim(ctx context.Context, consumer string, minIdle time.Duration, count int64) ([]queue.Message, error)
 }
 
 // group of worker goroutines
