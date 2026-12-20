@@ -12,6 +12,7 @@ import (
 
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/config"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/dispatcher"
+	"github.com/chaitanraj/HookFlow-Webhook/server/internal/endpoints"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/events"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/queue"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/store"
@@ -57,6 +58,7 @@ func run() error {
 
 	h := events.NewHandler(db)
 	qh := events.NewQueryHandler(db, q)
+	eh := endpoints.NewHandler(db)
 	// start outbox dispatcher
 	disp := dispatcher.New(db, q)
 	go disp.Run(ctx)
@@ -64,6 +66,7 @@ func run() error {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthFunc)
+	mux.HandleFunc("POST /api/v1/endpoints", eh.Create)
 	mux.HandleFunc("POST /api/v1/events", h.Create)
 	mux.HandleFunc("GET /api/v1/events", qh.List)
 	mux.HandleFunc("GET /api/v1/events/{id}", qh.Get)
