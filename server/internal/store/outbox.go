@@ -68,3 +68,4 @@ func (s *Store) ProcessOutbox(
 	}
 	return len(items), nil
 }
+

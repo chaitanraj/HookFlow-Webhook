@@ -56,6 +56,7 @@ func run() error {
 	log.Println("connected to Postgres and Redis")
 
 	h := events.NewHandler(db)
+	qh := events.NewQueryHandler(db, q)
 	// start outbox dispatcher
 	disp := dispatcher.New(db, q)
 	go disp.Run(ctx)
@@ -64,6 +65,9 @@ func run() error {
 
 	mux.HandleFunc("GET /health", healthFunc)
 	mux.HandleFunc("POST /api/v1/events", h.Create)
+	mux.HandleFunc("GET /api/v1/events", qh.List)
+	mux.HandleFunc("GET /api/v1/events/{id}", qh.Get)
+	mux.HandleFunc("POST /api/v1/events/{id}/replay", qh.Replay)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
