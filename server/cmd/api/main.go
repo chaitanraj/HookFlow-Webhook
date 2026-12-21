@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/config"
+	"github.com/chaitanraj/HookFlow-Webhook/server/internal/demo"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/dispatcher"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/endpoints"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/events"
@@ -78,6 +79,7 @@ func run() error {
 		<-poolDone
 	}()
 
+	demoH := demo.New()
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthFunc)
@@ -86,6 +88,8 @@ func run() error {
 	mux.HandleFunc("GET /api/v1/events", qh.List)
 	mux.HandleFunc("GET /api/v1/events/{id}", qh.Get)
 	mux.HandleFunc("POST /api/v1/events/{id}/replay", qh.Replay)
+	mux.HandleFunc("POST /demo/ok", demoH.OK)
+	mux.HandleFunc("POST /demo/fail", demoH.Fail)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

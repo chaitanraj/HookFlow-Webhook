@@ -9,6 +9,7 @@ import {
   type EventSummary,
 } from "@/lib/api";
 import EventsTable from "@/components/dashboard/EventsTable";
+import TryItCard from "@/components/dashboard/TryItCard";
 import {
   EmptyState,
   ErrorState,
@@ -121,6 +122,8 @@ function EventsDashboard() {
           </button>
         </div>
       </header>
+
+      <TryItCard onSent={() => void loadEvents()} />
 
       <section
         aria-label="Event statistics"

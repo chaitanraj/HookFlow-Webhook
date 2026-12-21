@@ -89,6 +89,22 @@ export function getEvent(id: string): Promise<EventDetail> {
   return request<EventDetail>(`/api/v1/events/${encodeURIComponent(id)}`);
 }
 
+export async function sendDemoEvent(
+  kind: "success" | "failure",
+): Promise<string | undefined> {
+  const ok = kind === "success";
+  const result = await request<{ id?: string }>("/api/v1/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      endpoint_id: ok ? "demo-ok" : "demo-fail",
+      event_type: ok ? "demo.success" : "demo.failure",
+      payload: { demo: true, sent_at: new Date().toISOString() },
+    }),
+  });
+  return result.id;
+}
+
 // Replay an event
 export function replayEvent(id: string): Promise<ReplayResult> {
   return request<ReplayResult>(
