@@ -63,7 +63,7 @@ Dead-letter list with replay actions.
 
 ### Running the dashboard
 
-Start the API with `CORS_ORIGIN=http://localhost:3000` so the local dashboard can call it. From the repository root:
+Start the API with `CORS_ORIGIN` set to the dashboard's exact origin (default `http://localhost:3000`). If the dashboard runs on another host or port, update `server/.env` and restart the API. Multiple trusted origins can be comma-separated. From the repository root:
 
 ```
 cd client
@@ -101,7 +101,7 @@ Everything lives under `/api/v1` and speaks JSON:
 | POST | /api/v1/events/{id}/replay | Re-send a dead-lettered event (returns 202) |
 | POST | /api/v1/endpoints | Register a destination; returns a whsec_ signing secret, shown only once (201) |
 
-Replay only works on events in `dead_letter` (anything else gets a 409), and it continues the attempt numbering, so the history stays complete. A replayed event gets one fresh try and goes back to `dead_letter` if it fails again. Endpoint IDs are 3-64 characters of lowercase letters, digits and dashes, URLs must be absolute http(s), and registering a duplicate ID returns 409. The API also allows browser calls from one trusted origin (`CORS_ORIGIN`, default `http://localhost:3000`) so the dashboard can talk to it directly.
+Replay only works on events in `dead_letter` (anything else gets a 409), and it continues the attempt numbering, so the history stays complete. A replayed event gets one fresh try and goes back to `dead_letter` if it fails again. Endpoint IDs are 3-64 characters of lowercase letters, digits and dashes, URLs must be absolute http(s), and registering a duplicate ID returns 409. The API allows browser calls from the exact trusted origins listed in `CORS_ORIGIN` (default `http://localhost:3000`; multiple origins can be comma-separated) so the dashboard can talk to it directly.
 
 ## Tech stack
 
@@ -157,7 +157,7 @@ You'll need Go 1.22+ and Docker.
    docker compose up -d
    ```
 
-2. Create `server/.env` using `server/.env.example` as a template. Set `DATABASE_URL` to your Postgres connection string; `REDIS_URL` defaults to the local Redis instance, and `CORS_ORIGIN` defaults to `http://localhost:3000`.
+2. Create `server/.env` using `server/.env.example` as a template. Set `DATABASE_URL` to your Postgres connection string; `REDIS_URL` defaults to the local Redis instance, and `CORS_ORIGIN` defaults to `http://localhost:3000`. Set `CORS_ORIGIN` to the dashboard's exact scheme, host, and port; comma-separate values if the dashboard has multiple trusted origins.
 
    A hosted Postgres like Neon works too: use its direct (non-pooled) connection string.
 
