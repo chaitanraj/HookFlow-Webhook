@@ -17,6 +17,7 @@ import (
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/httpx"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/queue"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/store"
+	"github.com/chaitanraj/HookFlow-Webhook/server/internal/worker"
 	"github.com/joho/godotenv"
 )
 
@@ -63,6 +64,19 @@ func run() error {
 	// start outbox dispatcher
 	disp := dispatcher.New(db, q)
 	go disp.Run(ctx)
+
+	pool := worker.NewPool(db, q, worker.NewDeliverer(10*time.Second), 10)
+	go worker.NewScheduler(q).Run(ctx)
+	go worker.NewReclaimer(pool).Run(ctx)
+	poolDone := make(chan struct{})
+	go func() {
+		defer close(poolDone)
+		pool.Run(ctx)
+	}()
+	defer func() {
+		stop()
+		<-poolDone
+	}()
 
 	mux := http.NewServeMux()
 
