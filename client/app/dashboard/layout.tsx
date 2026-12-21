@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import SidebarNav from "@/components/dashboard/SidebarNav";
 
 // Render dashboard navigation shell.
@@ -16,7 +17,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             </span>
             <span className="font-heading text-lg font-bold tracking-tight">HookFlow</span>
           </Link>
-          <SidebarNav />
+          <Suspense fallback={null}>
+            <SidebarNav />
+          </Suspense>
         </div>
       </aside>
       <main className="min-h-screen sm:pl-60">
