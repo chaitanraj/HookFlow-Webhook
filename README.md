@@ -53,6 +53,20 @@ Every webhook is a POST with the original JSON payload and these headers:
 
 Any 2xx response counts as delivered. 5xx, 408, 429, and network errors are retried up to 5 attempts. Other 4xx responses go straight to dead letter.
 
+## API
+
+Everything lives under `/api/v1` and speaks JSON:
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | /api/v1/events | Accept an event (returns 202 + event ID) |
+| GET | /api/v1/events?status=&limit= | List events, newest first, optionally filtered by status (limit 1-200, default 50) |
+| GET | /api/v1/events/{id} | One event with its payload and every delivery attempt |
+| POST | /api/v1/events/{id}/replay | Re-send a dead-lettered event (returns 202) |
+| POST | /api/v1/endpoints | Register a destination; returns a whsec_ signing secret, shown only once (201) |
+
+Replay only works on events in `dead_letter` (anything else gets a 409), and it continues the attempt numbering, so the history stays complete. A replayed event gets one fresh try and goes back to `dead_letter` if it fails again. Endpoint IDs are 3-64 characters of lowercase letters, digits and dashes, URLs must be absolute http(s), and registering a duplicate ID returns 409. The API also allows browser calls from one trusted origin (`CORS_ORIGIN`, default `http://localhost:3000`) so the dashboard can talk to it directly.
+
 ## Tech stack
 
 - Go (standard library `net/http`, no web framework)
@@ -75,6 +89,7 @@ HookFlow-Webhook/
     ├── internal/
     │   ├── config/             settings from environment variables
     │   ├── events/             event types, validation, HTTP handler
+    │   ├── endpoints/          register destination endpoints
     │   ├── store/              all Postgres queries
     │   ├── queue/              all Redis Streams and retry-queue operations
     │   ├── dispatcher/         outbox to Redis mover
@@ -99,7 +114,10 @@ You'll need Go 1.22+ and Docker.
    ```
    DATABASE_URL=postgres://hookflow:hookflow@localhost:5433/hookflow?sslmode=disable
    REDIS_URL=redis://localhost:6379/0
+   CORS_ORIGIN=http://localhost:3000
    ```
+
+   A hosted Postgres like Neon works too: use its direct (non-pooled) connection string with `sslmode=require`.
 
 3. From `server/`, start each program in its own terminal:
 
@@ -151,11 +169,18 @@ Every attempt is stored in the `delivery_attempts` table with its status code, d
 
 `cmd/receiver` stands in for a real destination like ChaiKart. In real life that code belongs to whoever receives the webhooks, not to HookFlow. It's included to show how a receiver should verify HookFlow's signature: recompute the HMAC over the raw body and compare it in constant time. A production receiver should also reject timestamps older than a few minutes to block replayed requests.
 
+## Results
+
+To see how it holds up, a batch of 51 events was sent through with the sample receiver failing 30% of requests at random. All 51 were delivered. 12 failed on their first try; 10 of those got through on the second attempt and the last 2 on the third, with zero dead letters.
+
 ## Known trade-offs
 
 - Delivery order across events isn't guaranteed. Parallel workers trade ordering for throughput.
 - Moving a retry from the sorted set back to the stream is two Redis commands. A crash between them can drop that one retry (the event stays safe in Postgres as `retrying`). A Lua script would make it atomic.
+- Replay updates Postgres and then publishes to Redis as two separate steps. If Redis is down at that exact moment, the event stays `queued` without a job. Routing replays through the outbox would close this gap.
+- Signing secrets are stored in plain text because workers need them to compute signatures. A production system should encrypt them at rest.
+- Destination URLs aren't yet checked against private or internal IP ranges (SSRF). In production you'd resolve the host and block 10.x, 172.16-31.x, 192.168.x, 127.x and 169.254.x, both at registration and at delivery time.
 
 ## What's next
 
-A Next.js dashboard to browse events, inspect every delivery attempt, and replay dead-lettered events, plus the APIs behind it.
+A Next.js dashboard to browse events, inspect every delivery attempt, and replay dead letters, built on the API above.
