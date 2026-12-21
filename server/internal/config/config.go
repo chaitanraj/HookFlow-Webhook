@@ -9,6 +9,7 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 	RedisURL    string
+	CORSOrigin  string
 }
 
 func Load() (Config, error) {
@@ -16,6 +17,7 @@ func Load() (Config, error) {
 		Port:        getEnv("PORT", "8080"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379/0"),
+		CORSOrigin:  getEnv("CORS_ORIGIN", "http://localhost:3000"),
 	}
 
 	if cfg.DatabaseURL == "" {

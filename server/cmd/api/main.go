@@ -14,6 +14,7 @@ import (
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/dispatcher"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/endpoints"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/events"
+	"github.com/chaitanraj/HookFlow-Webhook/server/internal/httpx"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/queue"
 	"github.com/chaitanraj/HookFlow-Webhook/server/internal/store"
 	"github.com/joho/godotenv"
@@ -74,7 +75,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           mux,
+		Handler:           httpx.CORS(cfg.CORSOrigin, mux),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
