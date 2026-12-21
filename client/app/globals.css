@@ -10,9 +10,26 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-heading);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@utility font-heading { font-family: var(--font-heading); }
+@utility focus-ring { @apply rounded-sm focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2; }
+@utility icon-button {
+  @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2;
 }
