@@ -2,6 +2,8 @@
 
 Reliable webhook delivery in Go: PostgreSQL, Redis Streams, a worker pool, retries with backoff, and a dead-letter queue.
 
+![HookFlow demo](docs/demo.gif)
+
 When something happens in one system (a payment succeeds, an order ships), another system usually needs to hear about it. That message is a webhook: an HTTP POST from one server to another. Sending one is easy. Making sure it actually arrives, even when the other side is slow, down, or restarting, is the hard part.
 
 HookFlow is a small webhook relay that takes that problem seriously. It accepts events fast, stores them safely, and delivers them in the background with retries, signatures, and full delivery history. It's the same pattern Stripe, GitHub, and Razorpay use for their webhooks, built small and honestly.
@@ -39,6 +41,40 @@ This is the part HookFlow is really about.
 - A job gets processed twice: every worker checks the event's status in Postgres first, so a finished event is never delivered again from our side.
 
 HookFlow promises at-least-once delivery, not exactly-once. In rare crash windows a destination can receive the same event twice, so every request carries a stable `X-HookFlow-Event-ID` the receiver can use to ignore duplicates.
+
+## Dashboard
+
+The Next.js dashboard lists recent events and lets you filter them by delivery status.
+Open an event to inspect its payload and delivery-attempt timeline.
+Dead-lettered events can be replayed with one click from the dead-letter list or event details.
+The event list refreshes automatically, and an event in flight refreshes while it is queued, processing, or retrying.
+
+![HookFlow landing page](docs/screenshots/landing.png)
+Landing page.
+
+![HookFlow events list](docs/screenshots/events.png)
+Live events list and status filters.
+
+![HookFlow delivery inspector](docs/screenshots/inspector.png)
+Event details, payload, and delivery-attempt timeline.
+
+![HookFlow dead letters](docs/screenshots/dead-letters.png)
+Dead-letter list with replay actions.
+
+### Running the dashboard
+
+Start the API with `CORS_ORIGIN=http://localhost:3000` so the local dashboard can call it. From the repository root:
+
+```
+cd client
+npm install
+copy .env.local.example .env.local
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+The client reads `NEXT_PUBLIC_API_URL`; its local default points to `http://localhost:8080`.
 
 ## Delivery details
 
@@ -79,24 +115,36 @@ Replay only works on events in `dead_letter` (anything else gets a 409), and it 
 ```
 HookFlow-Webhook/
 ├── docker-compose.yml          Postgres + Redis for local dev
-├── docs/                       architecture diagrams
-└── server/
-    ├── cmd/
-    │   ├── api/                API service (accepts events, runs the dispatcher)
-    │   ├── worker/             worker pool, retry scheduler, reclaimer
-    │   └── receiver/           sample receiver that verifies signatures (for testing)
-    ├── db/                     SQL schema, one file per table, plus dev seed data
-    ├── internal/
-    │   ├── config/             settings from environment variables
-    │   ├── events/             event types, validation, HTTP handler
-    │   ├── endpoints/          register destination endpoints
-    │   ├── store/              all Postgres queries
-    │   ├── queue/              all Redis Streams and retry-queue operations
-    │   ├── dispatcher/         outbox to Redis mover
-    │   ├── worker/             delivery, worker pool, backoff, crash recovery
-    │   └── httpx/              JSON response helpers
-    └── scripts/
-        └── sendevents/         fires a batch of test events at the API
+├── docs/
+│   ├── architecture.png        architecture diagram
+│   └── screenshots/            dashboard screenshot placeholders
+├── server/
+│   ├── cmd/
+│   │   ├── api/                API service (accepts events, runs the dispatcher)
+│   │   ├── worker/             worker pool, retry scheduler, reclaimer
+│   │   └── receiver/           sample receiver that verifies signatures (for testing)
+│   ├── db/                     SQL schema, one file per table, plus dev seed data
+│   ├── internal/
+│   │   ├── config/             settings from environment variables
+│   │   ├── events/             event types, validation, HTTP handler
+│   │   ├── endpoints/          register destination endpoints
+│   │   ├── store/              all Postgres queries
+│   │   ├── queue/              all Redis Streams and retry-queue operations
+│   │   ├── dispatcher/         outbox to Redis mover
+│   │   ├── worker/             delivery, worker pool, backoff, crash recovery
+│   │   └── httpx/              JSON response helpers
+│   └── scripts/
+│       └── sendevents/         fires a batch of test events at the API
+└── client/
+    ├── app/
+    │   ├── page.tsx            landing page
+    │   └── dashboard/
+    │       ├── layout.tsx      dashboard navigation shell
+    │       ├── page.tsx        event list
+    │       ├── events/[id]/    event detail inspector
+    │       └── dead-letters/   dead-letter list and replay
+    ├── components/             landing and dashboard UI
+    └── lib/                    API client and formatting helpers
 ```
 
 ## Running it locally
@@ -109,15 +157,9 @@ You'll need Go 1.22+ and Docker.
    docker compose up -d
    ```
 
-2. Create `server/.env` (see `server/.env.example`):
+2. Create `server/.env` using `server/.env.example` as a template. Set `DATABASE_URL` to your Postgres connection string; `REDIS_URL` defaults to the local Redis instance, and `CORS_ORIGIN` defaults to `http://localhost:3000`.
 
-   ```
-   DATABASE_URL=postgres://hookflow:hookflow@localhost:5433/hookflow?sslmode=disable
-   REDIS_URL=redis://localhost:6379/0
-   CORS_ORIGIN=http://localhost:3000
-   ```
-
-   A hosted Postgres like Neon works too: use its direct (non-pooled) connection string with `sslmode=require`.
+   A hosted Postgres like Neon works too: use its direct (non-pooled) connection string.
 
 3. From `server/`, start each program in its own terminal:
 
@@ -181,6 +223,10 @@ To see how it holds up, a batch of 51 events was sent through with the sample re
 - Signing secrets are stored in plain text because workers need them to compute signatures. A production system should encrypt them at rest.
 - Destination URLs aren't yet checked against private or internal IP ranges (SSRF). In production you'd resolve the host and block 10.x, 172.16-31.x, 192.168.x, 127.x and 169.254.x, both at registration and at delivery time.
 
-## What's next
+## Roadmap
 
-A Next.js dashboard to browse events, inspect every delivery attempt, and replay dead letters, built on the API above.
+- Go unit tests for backoff and `decideStatus`
+- SSRF protection for destination endpoint URLs
+- Encrypting endpoint secrets at rest
+- Deployment: Vercel for the client, Railway or Render for the Go services, Neon for Postgres, and Upstash for Redis
+- Metrics and observability
